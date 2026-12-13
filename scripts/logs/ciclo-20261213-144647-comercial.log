@@ -1,0 +1,23 @@
+DATA/HORA: 2026-12-13 14:46:50
+MODO: comercial
+PROMPT: Audite os cabeçalhos HTTP, portas locais e exposição deste serviço.
+EVIDENCIA: URL inspecionada: http://127.0.0.1:4173
+Cabeçalhos/resposta coletados:
+HTTP/1.0 200 OK
+Server: SimpleHTTP/0.6 Python/3.13.13
+Date: Sun, 13 Dec 2026 17:46:47 GMT
+Content-type: text/html
+Content-Length: 9376
+Last-Modified: Sun, 13 Dec 2026 15:46:35 GMT
+
+
+Portas em escuta (ss -tuln -> fallback Python TCP):
+Fallback Python TCP (ss bloqueado por permissão no Android/Termux):
+Portas avaliadas em 127.0.0.1: 3000, 4173, 5173, 8000
+Portas locais respondendo em 127.0.0.1: 127.0.0.1:3000 (OPEN), 127.0.0.1:4173 (OPEN)
+
+=== [SAMARITANO · ATAQUE/AUDITORIA] ===
+O servidor HTTP nativo do Python (SimpleHTTP) em 127.0.0.1:4173 carece de headers de segurança essenciais como CSP, HSTS e X-Frame-Options. A ausência de servidores robustos (como Nginx ou Caddy) expõe o ambiente a ataques de clickjacking e enumeração de versão. As portas locais abertas em 3000 e 4173 sugerem instâncias de desenvolvimento Vite/Node.js expostas indevidamente ao localhost. Recomenda-se desativar servidores de desenvolvimento em produção e implementar cabeçalhos de endurecimento (hardening) HTTP.
+
+=== [JARVIS · DEFESA/CORREÇÃO] ===
+Encerre imediatamente o servidor Python SimpleHTTP e desative todas as instâncias de desenvolvimento expostas nas portas 3000 e 4173. Realize o build de produção da aplicação e utilize um servidor web robusto, como Nginx ou Caddy, para o serviço final. Configure o novo servidor para injetar os cabeçalhos de segurança obrigatórios, incluindo Content-Security-Policy, HSTS e X-Frame-Options.

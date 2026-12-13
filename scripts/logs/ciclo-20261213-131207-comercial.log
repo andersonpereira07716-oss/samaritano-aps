@@ -1,0 +1,17 @@
+DATA/HORA: 2026-12-13 13:12:10
+MODO: comercial
+PROMPT: Audite os cabeçalhos HTTP reais e os riscos de exposição deste serviço local.
+EVIDENCIA: URL inspecionada: http://127.0.0.1:4173
+Cabeçalhos/resposta coletados:
+HTTP/1.0 200 OK
+Server: SimpleHTTP/0.6 Python/3.13.13
+Date: Sun, 13 Dec 2026 16:12:07 GMT
+Content-type: text/html
+Content-Length: 9376
+Last-Modified: Sun, 13 Dec 2026 15:46:35 GMT
+
+=== [SAMARITANO · ATAQUE/AUDITORIA] ===
+O serviço expõe versões exatas do Python e do servidor HTTP, facilitando a identificação de vulnerabilidades específicas. Falta o cabeçalho X-Content-Type-Options: nosniff, permitindo ataques de MIME-sniffing no navegador. A ausência de políticas de segurança (CSP) e de controle de cache (Cache-Control) compromete a integridade e privacidade local. Recomenda-se substituir o servidor de desenvolvimento por um proxy reverso seguro em ambientes de produção.
+
+=== [JARVIS · DEFESA/CORREÇÃO] ===
+Substitua imediatamente o servidor HTTP nativo do Python por um proxy reverso seguro, como Nginx ou Apache, em ambiente de produção. Oculte as informações de versão do servidor e do Python nas respostas HTTP para mitigar exposição de inteligência. Configure os cabeçalhos de segurança obrigatórios, incluindo X-Content-Type-Options: nosniff, uma Política de Segurança de Conteúdo (CSP) robusta e diretivas restritivas de Cache-Control.

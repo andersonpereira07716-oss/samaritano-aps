@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SAMARITANO APS · Red Team & Auditoria</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+    body{min-height:100vh;background:radial-gradient(circle at top,#1f0914,#090d16 62%);color:#f1f5f9;padding:18px 14px 36px}
+    .wrap{max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+    .badge{align-self:center;padding:5px 12px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.04em;background:rgba(244,63,94,.16);color:#fda4af;border:1px solid rgba(244,63,94,.45)}
+    .header{text-align:center;display:flex;flex-direction:column;gap:4px}
+    .header h1{font-size:26px;font-weight:800;color:#fb7185;letter-spacing:.02em}
+    .header p{font-size:12px;color:#94a3b8}
+    .card{background:rgba(15,23,42,.88);border:1px solid rgba(148,163,184,.2);border-radius:14px;padding:12px;box-shadow:0 10px 28px rgba(0,0,0,.4)}
+    .modes,.grid2{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+    .grid2{grid-template-columns:1fr 1fr;margin-top:8px}
+    button{cursor:pointer;border:1px solid rgba(148,163,184,.25);background:rgba(30,41,59,.8);color:#f8fafc;border-radius:10px;padding:9px 10px;font-size:12px;font-weight:600;transition:.15s}
+    button:hover{border-color:#fb7185;background:rgba(51,65,85,.95)}
+    button.active{border-color:#f43f5e;background:rgba(190,18,60,.35);color:#ffe4e6}
+    button.accent{border-color:rgba(56,189,248,.5);color:#7dd3fc}
+    textarea{width:100%;min-height:92px;resize:vertical;border-radius:10px;border:1px solid rgba(148,163,184,.25);background:#090d16;color:#f8fafc;padding:10px;font-size:13px;margin-bottom:8px}
+    .row-send{display:flex;gap:8px;justify-content:space-between;align-items:center}
+    .send-btn{flex:1;background:linear-gradient(135deg,#e11d48,#9f1239);border-color:#fb7185;color:#fff;font-weight:700}
+    .out-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:11px;font-weight:700;color:#94a3b8;letter-spacing:.04em}
+    .out-actions{display:flex;gap:6px}
+    .out-actions button{padding:5px 9px;font-size:11px}
+    .out-box{white-space:pre-wrap;font-size:13px;line-height:1.5;color:#e2e8f0;min-height:64px}
+    .toast{position:fixed;bottom:16px;left:50%;transform:translate(-50%,10px);background:#0f172a;color:#f8fafc;border:1px solid #fb7185;padding:8px 14px;border-radius:10px;font-size:12px;opacity:0;transition:.2s;pointer-events:none}
+    .toast.show{opacity:1;transform:translate(-50%,0)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="badge" id="statusBadge">SAMARITANO · RED TEAM / AUDITORIA</div>
+    <div class="header">
+      <h1>SAMARITANO APS</h1>
+      <p>Superfície de Ataque · Simulação Autorizada · Hardening</p>
+    </div>
+
+    <div class="card">
+      <div class="modes">
+        <button type="button" class="mode-btn active" data-mode="pessoal">Pessoal</button>
+        <button type="button" class="mode-btn" data-mode="android">Android / Rede</button>
+        <button type="button" class="mode-btn" data-mode="comercial">Web / API</button>
+      </div>
+      <div class="grid2">
+        <button type="button" class="preset" data-q="Liste 4 verificações de superfície de ataque e exposição de rotas em uma API Node.js em laboratório autorizado.">Auditar API Node</button>
+        <button type="button" class="preset" data-q="Monte um checklist ofensivo autorizado para testar headers de segurança, CORS e autenticação em um PWA.">Checklist PWA / CORS</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <textarea id="promptInput" placeholder="Descreva o cenário de laboratório ou auditoria autorizada..."></textarea>
+      <div class="row-send">
+        <button type="button" class="send-btn" id="sendBtn">Executar Análise</button>
+        <button type="button" id="clearBtn">Limpar</button>
+        <button type="button" class="accent" onclick="window.open('https://jarvis-aps.surge.sh','_blank','noopener,noreferrer')">JARVIS (Defesa)</button>
+        <button type="button" class="accent" id="toJarvisBtn">Corrigir c/ JARVIS</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="out-head">
+        <span>DIAGNÓSTICO OFENSIVO</span>
+        <div class="out-actions">
+          <button type="button" id="copyBtn">Copiar</button>
+          <button type="button" id="waBtn">WhatsApp</button>
+        </div>
+      </div>
+      <div class="out-box" id="outputBox">Pronto para auditoria em ambiente próprio ou autorizado.</div>
+    </div>
+  </div>
+  <div class="toast" id="toastBox"></div>
+
+  <script>
+    const IS_LOCAL = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+    const API_URL = IS_LOCAL
+      ? "http://127.0.0.1:3000/api/samaritano"
+      : "https://jarvis-aps.onrender.com/api/samaritano";
+    statusBadge.textContent = "SAMARITANO · " + (IS_LOCAL ? "LOCALHOST :3000" : "RENDER CLOUD");
+    const WA_PHONE = "5583998765554";
+    let currentMode = "pessoal";
+    const history = [];
+
+    const promptInput = document.getElementById("promptInput");
+    const outputBox = document.getElementById("outputBox");
+    const statusBadge = document.getElementById("statusBadge");
+    const toastBox = document.getElementById("toastBox");
+
+    function toast(msg){
+      toastBox.textContent = msg;
+      toastBox.classList.add("show");
+      clearTimeout(toastBox._t);
+      toastBox._t = setTimeout(() => toastBox.classList.remove("show"), 2200);
+    }
+
+    document.querySelectorAll(".mode-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentMode = btn.dataset.mode;
+        toast("Modo: " + btn.textContent);
+      });
+    });
+
+    document.querySelectorAll(".preset").forEach(btn => {
+      btn.addEventListener("click", () => {
+        promptInput.value = btn.dataset.q;
+        promptInput.focus();
+      });
+    });
+
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      promptInput.value = "";
+      outputBox.textContent = "Pronto para auditoria em ambiente próprio ou autorizado.";
+    });
+
+    document.getElementById("copyBtn").addEventListener("click", async () => {
+      try{
+        await navigator.clipboard.writeText(outputBox.textContent.trim());
+        toast("Diagnóstico copiado");
+      }catch(_){
+        toast("Falha ao copiar");
+      }
+    });
+
+    document.getElementById("waBtn").addEventListener("click", () => {
+      const txt = encodeURIComponent("Samaritano APS: " + outputBox.textContent.trim().slice(0, 240));
+      window.open("https://wa.me/" + WA_PHONE + "?text=" + txt, "_blank", "noopener,noreferrer");
+    });
+
+    document.getElementById("sendBtn").addEventListener("click", async () => {
+      const message = promptInput.value.trim();
+      if(!message) return toast("Digite um cenário primeiro");
+      statusBadge.textContent = "SAMARITANO · ANALISANDO...";
+      outputBox.textContent = "Processando análise em /api/samaritano...";
+      try{
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ mode: currentMode, message, history })
+        });
+        const data = await res.json();
+        if(!res.ok || !data.ok) throw new Error(data.error || ("HTTP " + res.status));
+        outputBox.textContent = data.reply;
+        history.push({ role: "user", text: message }, { role: "model", text: data.reply });
+        statusBadge.textContent = "SAMARITANO · ONLINE";
+      }catch(err){
+        outputBox.textContent = "Erro: " + err.message;
+        statusBadge.textContent = "SAMARITANO · VERIFICAR API";
+      }
+    });
+
+    const JARVIS_URL = IS_LOCAL
+      ? "http://127.0.0.1:3000/api/chat"
+      : "https://jarvis-aps.onrender.com/api/chat";
+
+    document.getElementById("toJarvisBtn")?.addEventListener("click", async () => {
+      const finding = outputBox.textContent.trim();
+      if (!finding || finding.startsWith("Pronto para auditoria")) {
+        return toast("Execute uma análise do Samaritano primeiro");
+      }
+      statusBadge.textContent = "JARVIS · PLANO DE DEFESA...";
+      outputBox.textContent = "Enviando achado para /api/chat (Defesa)...";
+      try {
+        const res = await fetch(JARVIS_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mode: currentMode,
+            message: "Com base neste achado de auditoria ofensiva, gere um plano prático e objetivo de defesa/correção: " + finding
+          })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || ("HTTP " + res.status));
+        outputBox.textContent = "[PLANO DE DEFESA · JARVIS]
+" + data.reply;
+        statusBadge.textContent = "SAMARITANO · " + (IS_LOCAL ? "LOCALHOST :3000" : "RENDER CLOUD");
+      } catch (err) {
+        outputBox.textContent = "Erro ao consultar JARVIS: " + err.message;
+        statusBadge.textContent = "SAMARITANO · VERIFICAR API";
+      }
+    });
+
+  </script>
+  <script src="./aps-config.js"></script>
+  <script src="./aps-buttons.js" defer></script>
+</body>
+</html>

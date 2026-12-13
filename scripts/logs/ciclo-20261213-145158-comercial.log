@@ -1,0 +1,24 @@
+DATA/HORA: 2026-12-13 14:52:01
+MODO: comercial
+ESCOPO: Escopo declarado: LOCALHOST (127.0.0.1 - laboratório local no Termux)
+PROMPT: Audite os cabeçalhos HTTP, portas locais e exposição deste serviço.
+EVIDENCIA: URL inspecionada: http://127.0.0.1:4173
+Cabeçalhos/resposta coletados:
+HTTP/1.0 200 OK
+Server: SimpleHTTP/0.6 Python/3.13.13
+Date: Sun, 13 Dec 2026 17:51:58 GMT
+Content-type: text/html
+Content-Length: 9376
+Last-Modified: Sun, 13 Dec 2026 15:46:35 GMT
+
+
+Portas em escuta (ss -tuln -> fallback Python TCP):
+Fallback Python TCP (ss bloqueado por permissão no Android/Termux):
+Portas avaliadas em 127.0.0.1: 3000, 4173, 5173, 8000
+Portas locais respondendo em 127.0.0.1: 127.0.0.1:3000 (OPEN), 127.0.0.1:4173 (OPEN)
+
+=== [SAMARITANO · ATAQUE/AUDITORIA] ===
+O serviço na porta 4173 expõe um servidor Python obsoleto (SimpleHTTP/0.6) entregando conteúdo HTML local sem criptografia TLS, o que torna desnecessária a aplicação de HSTS. As portas 3000 e 4173 respondem apenas em 127.0.0.1, isolando o risco para o ambiente local do Termux. Faltam cabeçalhos de segurança essenciais como Content-Security-Policy e X-Content-Type-Options: nosniff. Recomenda-se substituir o servidor estático por uma stack mais robusta caso este laboratório seja exposto à rede externa.
+
+=== [JARVIS · DEFESA/CORREÇÃO] ===
+Substitua o servidor SimpleHTTP por uma solução robusta com suporte a TLS local e adicione os cabeçalhos Content-Security-Policy e X-Content-Type-Options. Como o bind está restrito a 127.0.0.1 no Termux, o risco permanece isolado ao ambiente local do dispositivo. Descarte a aplicação de HSTS, visto que o tráfego HTTP local não emprega criptografia.

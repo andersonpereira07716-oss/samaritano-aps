@@ -1,0 +1,12 @@
+DATA/HORA: 2026-12-13 14:52:06
+MODO: comercial
+ESCOPO: Escopo declarado: AMBIENTE AUTORIZADO (homologação/staging contratado)
+PROMPT: Audite os cabeçalhos HTTP e a exposição deste endpoint autorizado.
+EVIDENCIA: URL inspecionada: https://exemplo-autorizado.local/health
+Cabeçalhos/resposta coletados:
+
+=== [SAMARITANO · ATAQUE/AUDITORIA] ===
+O endpoint /health não retornou cabeçalhos de segurança essenciais como Strict-Transport-Security, X-Content-Type-Options: nosniff e Content-Security-Policy. A ausência de nosniff expõe a API a ataques de MIME-sniffing se o conteúdo JSON for interpretado incorretamente pelo cliente. Recomendo implementar o header X-Content-Type-Options: nosniff e HSTS para mitigar o risco de downgrade de protocolo em trânsito. Garanta também que o cabeçalho Cache-Control esteja definido para evitar o armazenamento em cache de dados internos de saúde.
+
+=== [JARVIS · DEFESA/CORREÇÃO] ===
+Configure o servidor web ou o framework da API para injetar os cabeçalhos de segurança ausentes nas respostas do endpoint /health. Adicione X-Content-Type-Options: nosniff e Cache-Control: no-store para mitigar os riscos de MIME-sniffing e cache de dados. Ative o Strict-Transport-Security (HSTS) apenas se o tráfego do ambiente utilizar terminação HTTPS ativa.

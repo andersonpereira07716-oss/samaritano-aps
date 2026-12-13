@@ -1,0 +1,22 @@
+DATA/HORA: 2026-12-13 13:16:16
+MODO: comercial
+PROMPT: Audite exposição e cabeçalhos deste endpoint autorizado.
+EVIDENCIA: URL inspecionada: http://127.0.0.1:3000/api/health
+Cabeçalhos/resposta coletados:
+HTTP/1.1 405 Method Not Allowed
+Access-Control-Allow-Origin: *
+Vary: Origin
+Access-Control-Allow-Methods: GET, POST, OPTIONS
+Access-Control-Allow-Headers: Content-Type
+X-Content-Type-Options: nosniff
+Content-Type: application/json; charset=utf-8
+Content-Length: 45
+Date: Sun, 13 Dec 2026 16:16:12 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+=== [SAMARITANO · ATAQUE/AUDITORIA] ===
+O endpoint /api/health revela informações estruturais e exibe o cabeçalho perigoso Access-Control-Allow-Origin: . A ausência de restrição de origem (CORS) permite que domínios arbitrários leiam respostas sensíveis via requisições autenticadas no navegador. Recomenda-se restringir o CORS para origens confiáveis e validar estritamente os métodos HTTP permitidos.
+
+=== [JARVIS · DEFESA/CORREÇÃO] ===
+Remova o caractere curinga do cabeçalho Access-Control-Allow-Origin, configurando apenas domínios estritamente confiáveis. Restrinja os métodos HTTP aceitos no endpoint /api/health para evitar chamadas não autorizadas. Remova a exposição de detalhes estruturais na resposta para mitigar riscos de reconhecimento.

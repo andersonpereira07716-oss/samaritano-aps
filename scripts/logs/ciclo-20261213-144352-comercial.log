@@ -1,0 +1,28 @@
+DATA/HORA: 2026-12-13 14:43:55
+MODO: comercial
+PROMPT: Audite as portas e a rede local deste serviço.
+EVIDENCIA: URL inspecionada: http://127.0.0.1:3000/api/health
+Cabeçalhos/resposta coletados:
+HTTP/1.1 405 Method Not Allowed
+Access-Control-Allow-Origin: *
+Vary: Origin
+Access-Control-Allow-Methods: GET, POST, OPTIONS
+Access-Control-Allow-Headers: Content-Type
+X-Content-Type-Options: nosniff
+Content-Type: application/json; charset=utf-8
+Content-Length: 45
+Date: Sun, 13 Dec 2026 17:43:52 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+
+Portas em escuta (ss -tuln -> fallback Python TCP):
+Fallback Python TCP (ss bloqueado por permissão no Android/Termux):
+Portas avaliadas em 127.0.0.1: 3000, 4173, 5000, 8081
+Portas locais respondendo em 127.0.0.1: 127.0.0.1:3000 (OPEN), 127.0.0.1:4173 (OPEN)
+
+=== [SAMARITANO · ATAQUE/AUDITORIA] ===
+A porta 3000 respondeu com 405 Method Not Allowed, indicando que o endpoint /api/health restringe o verbo HTTP utilizado na requisição. A porta 4173 também está aberta em 127.0.0.1, sugerindo um serviço secundário de preview ou build rodando localmente. O cabeçalho Access-Control-Allow-Origin:  na API expõe o serviço a chamadas cross-origin excessivamente permissivas. Recomendo testar verbos HTTP alternativos (como GET ou OPTIONS) e mapear o serviço na porta 4173 para validar possíveis exposições indevidas.
+
+=== [JARVIS · DEFESA/CORREÇÃO] ===
+Restrinja o cabeçalho CORS na porta 3000 substituindo o curinga por domínios confiáveis específicos. Encerre o serviço de preview na porta 4173 se não for essencial para o ambiente de produção. Valide e restrinja estritamente os métodos HTTP permitidos no endpoint /api/health.

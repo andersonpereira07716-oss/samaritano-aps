@@ -1,0 +1,9 @@
+DATA/HORA: 2026-12-13 12:58:09
+MODO: android
+PROMPT: Liste 2 riscos de exposição de endpoints sem autenticação em localhost autorizado.
+
+=== [SAMARITANO · ATAQUE/AUDITORIA] ===
+Endpoints sem autenticação em localhost permitem que qualquer aplicativo malicioso instalado no mesmo dispositivo Android intercepte dados sensíveis via requisições locais (IPC/Intents/Sockets). Também viabilizam ataques de Cross-Site Scripting (XSS) ou Server-Side Request Forgery (SSRF) indireto caso o navegador acesse o serviço local vulnerável.
+
+=== [JARVIS · DEFESA/CORREÇÃO] ===
+Desative o vínculo de serviços IPC com o loopback (127.0.0.1) e restrinja o acesso a processos assinados com a mesma chave. Implemente permissões rigorosas (android:exported="false") e valide explicitamente o UID do chamador em cada requisição recebida. Utilize IPC seguro via Binder com interfaces AIDL em vez de sockets TCP locais para blindar a comunicação entre componentes.

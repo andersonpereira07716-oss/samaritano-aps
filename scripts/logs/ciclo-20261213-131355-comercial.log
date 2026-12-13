@@ -1,0 +1,22 @@
+DATA/HORA: 2026-12-13 13:13:58
+MODO: comercial
+PROMPT: Audite os cabeçalhos HTTP e a exposição deste endpoint local da API.
+EVIDENCIA: URL inspecionada: http://127.0.0.1:3000/api/health
+Cabeçalhos/resposta coletados:
+HTTP/1.1 405 Method Not Allowed
+Access-Control-Allow-Origin: *
+Vary: Origin
+Access-Control-Allow-Methods: GET, POST, OPTIONS
+Access-Control-Allow-Headers: Content-Type
+X-Content-Type-Options: nosniff
+Content-Type: application/json; charset=utf-8
+Content-Length: 45
+Date: Sun, 13 Dec 2026 16:13:55 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+=== [SAMARITANO · ATAQUE/AUDITORIA] ===
+O cabeçalho Access-Control-Allow-Origin:  permite requisições CORS de qualquer origem, expondo o endpoint a ataques de CSRF baseado em navegador. Falta o cabeçalho Content-Security-Policy e o X-Frame-Options para mitigar injeção de conteúdo e Clickjacking. O método HTTP utilizado na requisição foi rejeitado com 405, indicando que apenas GET, POST e OPTIONS são aceitos. Recomendo restringir o CORS para domínios confiáveis e implementar cabeçalhos de segurança essenciais.
+
+=== [JARVIS · DEFESA/CORREÇÃO] ===
+Substitua o curinga  no cabeçalho Access-Control-Allow-Origin por uma lista explícita de domínios confiáveis no servidor Node.js. Adicione os cabeçalhos Content-Security-Policy e X-Frame-Options nas respostas HTTP da API para mitigar Clickjacking. Valide a configuração reiniciando o serviço e testando novamente o endpoint /api/health.
