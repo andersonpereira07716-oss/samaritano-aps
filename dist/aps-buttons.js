@@ -96,7 +96,7 @@
   function bindAllButtons() {
     const presets = {
       "auditar api node":
-        "Escopo: LOCALHOST / LAB AUTORIZADO (127.0.0.1). Audite API Node em http://127.0.0.1:3000/api/health: resposta 405, CORS (*), portas locais e headers de segurança.",
+        "Escopo: RENDER CLOUD / LAB AUTORIZADO (samaritano-aps.onrender.com). Audite API Node em https://samaritano-aps.onrender.com/api/health: resposta 405, CORS (*), endpoints remotos e headers de segurança.",
       "checklist pwa / cors":
         "Audite aplicação web/PWA e API quanto a políticas CORS, headers de segurança, cache/Service Worker e isolamento de origem."
     };

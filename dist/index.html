@@ -76,7 +76,7 @@
   <script>
     const IS_LOCAL = ["localhost", "127.0.0.1"].includes(window.location.hostname);
     const API_URL = IS_LOCAL
-      ? "http://127.0.0.1:3000/api/samaritano"
+      ? "https://samaritano-aps.onrender.com/api/samaritano"
       : "https://jarvis-aps.onrender.com/api/samaritano";
     statusBadge.textContent = "SAMARITANO · " + (IS_LOCAL ? "LOCALHOST :3000" : "RENDER CLOUD");
     const WA_PHONE = "5583998765554";
@@ -153,7 +153,7 @@
     });
 
     const JARVIS_URL = IS_LOCAL
-      ? "http://127.0.0.1:3000/api/chat"
+      ? "https://samaritano-aps.onrender.com/api/chat"
       : "https://jarvis-aps.onrender.com/api/chat";
 
     document.getElementById("toJarvisBtn")?.addEventListener("click", async () => {
