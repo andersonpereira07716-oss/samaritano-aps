@@ -1,0 +1,6 @@
+
+# Logs e metadados locais de execucao/deploy
+dist/.surge/
+scripts/localhost-ui.log
+scripts/logs/ciclo-*.log
+scripts/logs/ultimo-ciclo.log
