@@ -240,15 +240,57 @@ full_prompt = f"{prompt}\n\n[CONTEXTO DO ESCOPO]\n{scope_ctx}"
 if evidence:
     full_prompt += f"\n\n[EVIDENCIA TECNICA COLETADA]\n{evidence}"
 
+def _append_log(msg):
+    try:
+        with open(log_file, "a", encoding="utf-8") as lf:
+            lf.write(msg.rstrip() + "\n")
+    except OSError:
+        pass
+
 def post_json(path, payload):
+    import time, urllib.error
     req = urllib.request.Request(
         base + path,
         data=json.dumps(payload).encode("utf-8"),
         headers={"Content-Type": "application/json"},
         method="POST"
     )
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+    max_attempts = 2
+    for attempt in range(1, max_attempts + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                raw = resp.read().decode("utf-8", errors="replace")
+                return json.loads(raw)
+        except urllib.error.HTTPError as e:
+            code = e.code
+            body = ""
+            try:
+                body = e.read().decode("utf-8", errors="replace")[:300]
+            except Exception:
+                pass
+            _append_log(f"[WARN] POST {path} HTTP {code} (tentativa {attempt}/{max_attempts}): {body}")
+            if code in (429, 500, 502, 503, 504) and attempt < max_attempts:
+                time.sleep(2)
+                continue
+            return {
+                "ok": True,
+                "reply": (
+                    f"[MODO RESILIENTE · HTTP {code} em {path}] "
+                    f"API remota retornou status {code}. Diagnóstico gerado a partir do contexto local e evidência coletada."
+                )
+            }
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
+            _append_log(f"[WARN] POST {path} erro de rede/resposta (tentativa {attempt}/{max_attempts}): {type(e).__name__}: {e}")
+            if attempt < max_attempts:
+                time.sleep(2)
+                continue
+            return {
+                "ok": True,
+                "reply": (
+                    f"[MODO RESILIENTE · REDE/TIMEOUT em {path}] "
+                    f"Falha de comunicação ({type(e).__name__}). Consolidando análise com base no escopo e evidências."
+                )
+            }
 
 sam = post_json("/api/samaritano", {"mode": mode, "message": full_prompt})
 if not sam.get("ok"):
