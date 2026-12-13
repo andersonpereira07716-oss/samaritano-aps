@@ -1,5 +1,85 @@
 #!/data/data/com.termux/files/usr/bin/bash
-set -e
+set -uo pipefail
+
+export APS_CURL_CONNECT_TIMEOUT="${APS_CURL_CONNECT_TIMEOUT:-8}"
+export APS_CURL_MAX_TIME="${APS_CURL_MAX_TIME:-25}"
+export APS_CURL_RETRIES="${APS_CURL_RETRIES:-1}"
+
+_TMP_FILES=()
+cleanup_ciclo() {
+  local exit_code=$?
+  for f in "${_TMP_FILES[@]:-}"; do
+    [ -n "$f" ] && [ -f "$f" ] && rm -f "$f" || true
+  done
+  if [ -n "${APS_LOG_FILE:-}" ] && [ -f "${APS_LOG_FILE:-}" ] && [ -n "${APS_LATEST_LOG:-}" ]; then
+    cp -f "$APS_LOG_FILE" "$APS_LATEST_LOG" 2>/dev/null || true
+  fi
+  if [ "$exit_code" -ne 0 ] && [ -n "${APS_LOG_FILE:-}" ]; then
+    echo "[EXIT_NON_ZERO] Ciclo encerrado com codigo=$exit_code em $(date '+%Y-%m-%d %H:%M:%S')" >>"$APS_LOG_FILE" 2>/dev/null || true
+  fi
+}
+trap cleanup_ciclo EXIT
+
+http_probe_headers() {
+  local url="$1"
+  local log_file="$2"
+  local body_file err_file
+  body_file="$(mktemp)"
+  err_file="$(mktemp)"
+  _TMP_FILES+=("$body_file" "$err_file")
+
+  local attempt=1
+  local max_attempts=$((APS_CURL_RETRIES + 1))
+  local rc=0
+  local http_code="000"
+
+  while [ "$attempt" -le "$max_attempts" ]; do
+    : >"$body_file"
+    : >"$err_file"
+    set +e
+    http_code=$(curl -sS -I -L       --connect-timeout "$APS_CURL_CONNECT_TIMEOUT"       --max-time "$APS_CURL_MAX_TIME"       -o "$body_file"       -w "%{http_code}"       "$url" 2>"$err_file")
+    rc=$?
+    set -e
+
+    if [ -s "$err_file" ]; then
+      sed 's/^/[CURL_STDERR] /' "$err_file" >>"$log_file"
+    fi
+
+    if [ "$rc" -eq 0 ] && [ "$http_code" != "000" ]; then
+      echo "[OK] HEAD/GET $url -> HTTP $http_code (tentativa $attempt/$max_attempts)" >>"$log_file"
+      cat "$body_file"
+      return 0
+    fi
+
+    local reason="UNKNOWN_ERROR"
+    case "$rc" in
+      28) reason="TIMEOUT_EXCEEDED" ;;
+      6)  reason="DNS_RESOLUTION_FAILED" ;;
+      7)  reason="CONNECTION_REFUSED_OR_UNREACHABLE" ;;
+      35|51|58|60) reason="TLS_HANDSHAKE_ERROR" ;;
+      *)
+        if [ "$rc" -eq 0 ] && [ "$http_code" = "000" ]; then
+          reason="EMPTY_OR_INVALID_HTTP_RESPONSE"
+        elif [ "$rc" -ne 0 ]; then
+          reason="CURL_EXIT_${rc}"
+        else
+          reason="HTTP_STATUS_${http_code}"
+        fi
+        ;;
+    esac
+
+    echo "[WARN] Falha ao inspecionar $url | motivo=$reason | http=$http_code | rc=$rc | tentativa=$attempt/$max_attempts" >>"$log_file"
+
+    if [ "$attempt" -lt "$max_attempts" ]; then
+      sleep 2
+    fi
+    attempt=$((attempt + 1))
+  done
+
+  echo "[ERRO] Esgotadas tentativas para $url (ultimo http=$http_code, ultimo rc=$rc)" >>"$log_file"
+  [ -s "$body_file" ] && cat "$body_file"
+  return 1
+}
 
 export APS_PROMPT="${1:-Audite os riscos dos cabeçalhos HTTP e da exposição do serviço.}"
 export APS_MODE="${2:-comercial}"
@@ -17,8 +97,17 @@ export APS_LATEST_LOG="$LOG_DIR/ultimo-ciclo.log"
 EVIDENCE=""
 
 if [ -n "$APS_URL" ]; then
-  HEADERS_RAW="$(curl -sIL --max-time 10 "$APS_URL" 2>&1 || true)"
-  EVIDENCE="URL inspecionada: $APS_URL"$'\n'"Cabeçalhos/resposta coletados:"$'\n'"$HEADERS_RAW"
+  if HEADERS_RAW="$(http_probe_headers "$APS_URL" "$APS_LOG_FILE")"; then
+    EVIDENCE="URL inspecionada: $APS_URL"$'
+'"Status da coleta: OK"$'
+'"Cabeçalhos/resposta coletados:"$'
+'"$HEADERS_RAW"
+  else
+    EVIDENCE="URL inspecionada: $APS_URL"$'
+'"Status da coleta: FALHA_OU_TIMEOUT (ver detalhes no log)"$'
+'"Resposta parcial/erro:"$'
+'"${HEADERS_RAW:-Sem dados retornados}"
+  fi
 fi
 
 NEED_SOCKETS="$(python3 -c '
