@@ -29,6 +29,32 @@
     .toast{position:fixed;bottom:16px;left:50%;transform:translate(-50%,10px);background:#0f172a;color:#f8fafc;border:1px solid #fb7185;padding:8px 14px;border-radius:10px;font-size:12px;opacity:0;transition:.2s;pointer-events:none}
     .toast.show{opacity:1;transform:translate(-50%,0)}
   </style>
+<script src="./aps-config.js"></script>
+<script>
+(function () {
+  if (window.APS_PERSONA !== "jarvis") return;
+  document.addEventListener("DOMContentLoaded", function () {
+    document.title = "JARVIS APS · Defesa & Hardening";
+    var badge = document.getElementById("statusBadge");
+    if (badge) badge.textContent = "JARVIS · DEFESA / CORREÇÃO · RENDER CLOUD";
+    var h1 = document.querySelector("h1");
+    if (h1) h1.textContent = "JARVIS APS";
+    var sub = document.querySelector(".subtitle, p.sub, header p");
+    if (sub) sub.textContent = "Plano de Defesa · Hardening · Correção Autorizada";
+    var outLabel = document.querySelector("#outputBox")?.parentElement?.querySelector("span, h2, h3, label");
+    if (outLabel) outLabel.textContent = "PLANO DE DEFESA · JARVIS";
+    var outBox = document.getElementById("outputBox");
+    if (outBox && outBox.textContent.trim().startsWith("Pronto para auditoria")) {
+      outBox.textContent = "JARVIS pronto para gerar defesa e hardening em ambiente próprio ou autorizado.";
+    }
+    var runBtn = document.getElementById("runBtn") || document.querySelector("button.primary, button[type=submit]");
+    var jarvisBtn = document.getElementById("toJarvisBtn");
+    if (runBtn && jarvisBtn) {
+      runBtn.textContent = "Gerar Defesa";
+    }
+  });
+})();
+</script>
 </head>
 <body>
   <div class="wrap">
