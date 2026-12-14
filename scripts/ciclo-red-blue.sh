@@ -85,7 +85,7 @@ export APS_PROMPT="${1:-Audite os riscos dos cabeçalhos HTTP e da exposição d
 export APS_MODE="${2:-comercial}"
 export APS_URL="${3:-}"
 export APS_TARGET_SCOPE="${4:-}"
-export APS_BASE="http://127.0.0.1:3000"
+export APS_BASE="${APS_BASE:-http://127.0.0.1:3000}"
 export APS_PORTS="${APS_PORTS:-3000,4173,5173,8000,8080,8888}"
 
 LOG_DIR="$HOME/samaritano-aps/scripts/logs"
