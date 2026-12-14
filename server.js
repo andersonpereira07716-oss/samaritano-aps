@@ -68,7 +68,7 @@ function buildJarvisReply(mode, message, fix) {
     `1. Restringir origens de CORS apenas aos domínios autorizados necessários.\n` +
     `2. Aplicar headers adequados ao contexto (HTML vs. JSON e HTTPS) e evitar exposição desnecessária.\n` +
     `3. Revalidar a resposta após aplicar a correção.` +
-    (message ? `\nReferência: ${String(message).slice(0, 300)}` : "")
+    (message ? `\nReferência: ${String(message).trim().slice(0, 900)}` : "")
   );
 }
 
