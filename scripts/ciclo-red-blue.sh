@@ -248,49 +248,102 @@ def _append_log(msg):
         pass
 
 def post_json(path, payload):
-    import time, urllib.error
-    req = urllib.request.Request(
-        base + path,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-        method="POST"
-    )
-    max_attempts = 2
+    import socket, ssl, subprocess, time, urllib.error
+    timeout_sec = float(os.environ.get("APS_HTTP_TIMEOUT", "45"))
+    max_attempts = int(os.environ.get("APS_HTTP_RETRIES", "3"))
+    url = base.rstrip("/") + path
+    body_str = json.dumps(payload)
+    body_bytes = body_str.encode("utf-8")
+    headers = {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "User-Agent": "Samaritano-JARVIS-Cycle/1.0",
+    }
+    ssl_ctx = ssl.create_default_context()
+
+    def _log_both(line):
+        _append_log(line)
+        if latest_file and latest_file != log_file:
+            try:
+                with open(latest_file, "a", encoding="utf-8") as llf:
+                    llf.write(line.rstrip() + "\n")
+            except OSError:
+                pass
+
+    def _curl_post():
+        cmd = [
+            "curl", "-sS", "-L",
+            "--connect-timeout", str(min(15, max(5, int(timeout_sec)))),
+            "--max-time", str(max(10, int(timeout_sec))),
+            "-X", "POST", url,
+            "-H", "Content-Type: application/json",
+            "-H", "Accept: application/json",
+            "-H", "User-Agent: Samaritano-JARVIS-Cycle/1.0",
+            "--data-binary", body_str,
+            "-w", "\n%{http_code}",
+        ]
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout_sec + 10)
+        if proc.returncode != 0:
+            raise RuntimeError(f"curl rc={proc.returncode}: {proc.stderr.strip()}")
+        out = proc.stdout
+        parts = out.rsplit("\n", 1)
+        raw_body = parts[0] if len(parts) == 2 else out
+        code_str = parts[1].strip() if len(parts) == 2 else "0"
+        code = int(code_str) if code_str.isdigit() else 0
+        if code >= 400:
+            raise urllib.error.HTTPError(url, code, raw_body[:200], {}, None)
+        return json.loads(raw_body)
+
+    last_err = "erro desconhecido"
     for attempt in range(1, max_attempts + 1):
+        req = urllib.request.Request(
+            url,
+            data=body_bytes,
+            headers=headers,
+            method="POST",
+        )
         try:
-            with urllib.request.urlopen(req, timeout=30) as resp:
+            with urllib.request.urlopen(req, timeout=timeout_sec, context=ssl_ctx) as resp:
                 raw = resp.read().decode("utf-8", errors="replace")
                 return json.loads(raw)
         except urllib.error.HTTPError as e:
             code = e.code
-            body = ""
+            err_body = ""
             try:
-                body = e.read().decode("utf-8", errors="replace")[:300]
+                err_body = e.read().decode("utf-8", errors="replace")[:300]
             except Exception:
                 pass
-            _append_log(f"[WARN] POST {path} HTTP {code} (tentativa {attempt}/{max_attempts}): {body}")
+            last_err = f"HTTP {code}: {err_body}"
+            _log_both(f"[WARN] POST {path} HTTP {code} (tentativa {attempt}/{max_attempts}): {err_body}")
             if code in (429, 500, 502, 503, 504) and attempt < max_attempts:
-                time.sleep(2)
+                time.sleep(2 * attempt)
                 continue
             return {
                 "ok": True,
                 "reply": (
                     f"[MODO RESILIENTE · HTTP {code} em {path}] "
                     f"API remota retornou status {code}. Diagnóstico gerado a partir do contexto local e evidência coletada."
-                )
+                ),
             }
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
-            _append_log(f"[WARN] POST {path} erro de rede/resposta (tentativa {attempt}/{max_attempts}): {type(e).__name__}: {e}")
+        except (urllib.error.URLError, TimeoutError, socket.timeout, ConnectionResetError, OSError, json.JSONDecodeError) as e:
+            reason = getattr(e, "reason", e)
+            last_err = f"{type(e).__name__}: {reason}"
+            try:
+                return _curl_post()
+            except Exception as ce:
+                last_err = f"{last_err} | curl_fallback: {ce}"
+            _log_both(f"[WARN] POST {path} falha (tentativa {attempt}/{max_attempts}): {last_err}")
             if attempt < max_attempts:
-                time.sleep(2)
+                time.sleep(2 * attempt)
                 continue
-            return {
-                "ok": True,
-                "reply": (
-                    f"[MODO RESILIENTE · REDE/TIMEOUT em {path}] "
-                    f"Falha de comunicação ({type(e).__name__}). Consolidando análise com base no escopo e evidências."
-                )
-            }
+
+    return {
+        "ok": True,
+        "reply": (
+            f"[MODO RESILIENTE · REDE/TIMEOUT em {path}] "
+            f"Falha de comunicação ({last_err}). Consolidando análise com base no escopo e evidências."
+        ),
+    }
 
 sam = post_json("/api/samaritano", {"mode": mode, "message": full_prompt})
 if not sam.get("ok"):
