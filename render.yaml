@@ -9,4 +9,4 @@ services:
       - key: NODE_ENV
         value: production
       - key: ALLOWED_ORIGIN
-        value: https://samaritano-aps.surge.sh
+        value: https://samaritano-aps.surge.sh,https://jarvis-aps.surge.sh

@@ -4,7 +4,17 @@ const path = require("path");
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || "0.0.0.0";
-const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || "https://samaritano-aps.surge.sh";
+const DEFAULT_ALLOWED_ORIGINS = [
+  "https://samaritano-aps.surge.sh",
+  "https://jarvis-aps.surge.sh",
+];
+
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGIN || "")
+  .split(",")
+  .map((item) => item.trim())
+  .filter(Boolean);
+
+const EFFECTIVE_ALLOWED_ORIGINS = ALLOWED_ORIGINS.length > 0 ? ALLOWED_ORIGINS : DEFAULT_ALLOWED_ORIGINS;
 const PROMPT_FILE = path.join(__dirname, "prompts", "system_samaritano.txt");
 
 function loadSystemPrompt() {
@@ -18,8 +28,18 @@ function loadSystemPrompt() {
 
 const SYSTEM_PROMPT = loadSystemPrompt();
 
-function setCors(res) {
-  res.setHeader("Access-Control-Allow-Origin", ALLOWED_ORIGIN);
+function resolveAllowedOrigin(req) {
+  const origin = req && req.headers ? String(req.headers.origin || "").trim() : "";
+  if (origin && EFFECTIVE_ALLOWED_ORIGINS.includes(origin)) {
+    return origin;
+  }
+  return EFFECTIVE_ALLOWED_ORIGINS[0];
+}
+
+function setCors(req, res) {
+  const allowOrigin = resolveAllowedOrigin(req);
+  res.setHeader("Access-Control-Allow-Origin", allowOrigin);
+  res.setHeader("Vary", "Origin");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
   res.setHeader("X-Content-Type-Options", "nosniff");
@@ -70,7 +90,7 @@ function readJsonBody(req) {
 }
 
 const server = http.createServer(async (req, res) => {
-  setCors(res);
+  setCors(req, res);
 
   if (req.method === "OPTIONS") {
     res.writeHead(204);
