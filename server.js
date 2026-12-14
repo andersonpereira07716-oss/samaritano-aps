@@ -9,12 +9,14 @@ const DEFAULT_ALLOWED_ORIGINS = [
   "https://jarvis-aps.surge.sh",
 ];
 
-const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGIN || "")
+const ENV_ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGIN || "")
   .split(",")
   .map((item) => item.trim())
   .filter(Boolean);
 
-const EFFECTIVE_ALLOWED_ORIGINS = ALLOWED_ORIGINS.length > 0 ? ALLOWED_ORIGINS : DEFAULT_ALLOWED_ORIGINS;
+const EFFECTIVE_ALLOWED_ORIGINS = Array.from(
+  new Set([...DEFAULT_ALLOWED_ORIGINS, ...ENV_ALLOWED_ORIGINS])
+);
 const PROMPT_FILE = path.join(__dirname, "prompts", "system_samaritano.txt");
 
 function loadSystemPrompt() {
